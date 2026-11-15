@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useTable, useRefresh, onError, db } from "@/hooks/use-farm";
 import { Button } from "@/components/ui/button";
 import { Empty, Field, Loading, NumInput, PageHeader, Panel, Select, Stepper, TextInput } from "@/components/farm-ui";
-import { CAGE_LABELS, TIER_LEVELS, layRate, num, todayISO, toCrates } from "@/lib/farm";
+import { BOX_NUMBERS, SIDE_LABELS, layRate, num, todayISO, toCrates } from "@/lib/farm";
 
 export const Route = createFileRoute("/_authenticated/eggs")({
   head: () => ({ meta: [{ title: "Egg Collection – Matsi Farms" }] }),
@@ -28,6 +28,8 @@ function EggsPage() {
   const [penId, setPenId] = useState("");
   const [session, setSession] = useState<"morning" | "evening">(new Date().getHours() < 13 ? "morning" : "evening");
   const [counts, setCounts] = useState<Counts>({});
+  const [selectedBoxes, setSelectedBoxes] = useState<string[]>([]);
+  const [boxChoices, setBoxChoices] = useState<Record<string, string>>({});
   const [crates, setCrates] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -36,9 +38,9 @@ function EggsPage() {
 
   const penTiers = useMemo(() => {
     const out: { id: string; cage_id: string; cage: string; level: string }[] = [];
-    for (const label of CAGE_LABELS) {
+    for (const label of SIDE_LABELS) {
       const c = cages.data?.find((x) => x.pen_id === penId && x.label === label);
-      for (const lvl of TIER_LEVELS) {
+      for (const lvl of BOX_NUMBERS) {
         const t = tiers.data?.find((x) => x.cage_id === c?.id && x.level === lvl);
         if (t && c) out.push({ id: t.id, cage_id: c.id, cage: label, level: lvl });
       }
@@ -63,14 +65,17 @@ function EggsPage() {
     setDate(s.date); setPenId(s.pen_id); setSession(s.session as "morning" | "evening");
     const c: Counts = {};
     for (const e of eggs.data ?? []) if (e.session_id === sid) c[e.tier_id] = { good: e.good, cracked: e.cracked, rejected: e.rejected };
-    setCounts(c); setCrates(s.crates?.toString() ?? ""); setEditingId(sid);
+    setCounts(c);
+    setSelectedBoxes((eggs.data ?? []).filter((e) => e.session_id === sid).map((e) => e.tier_id));
+    setCrates(s.crates?.toString() ?? ""); setEditingId(sid);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function reset() { setCounts({}); setCrates(""); setEditingId(null); }
+  function reset() { setCounts({}); setSelectedBoxes([]); setCrates(""); setEditingId(null); }
 
   async function save() {
     if (!penId) { toast.error("Select a pen"); return; }
+    if (!selectedBoxes.length) { toast.error("Add at least one box"); return; }
     if (totGood + totCracked + totRej === 0) { toast.error("Enter at least one egg count"); return; }
     if (existing && existing.id !== editingId) {
       toast.warning("An entry already exists for this pen, date and session.", { action: { label: "Edit it", onClick: () => loadExisting(existing.id) } });
@@ -81,12 +86,17 @@ function EggsPage() {
       let sid = editingId;
       const payload = { pen_id: penId, date, session, flock_id: flock?.id ?? null, crates: crates ? Number(crates) : null };
       if (sid) await db(supabase.from("egg_sessions").update(payload).eq("id", sid));
-      else sid = (await db(supabase.from("egg_sessions").insert(payload).select("id").single()))!.id;
-      const rows = penTiers.map((t) => ({
-        session_id: sid as string, pen_id: penId, cage_id: t.cage_id, tier_id: t.id, date, session,
+      else {
+        const created = await db(supabase.from("egg_sessions").insert(payload).select("id").single());
+        sid = created.id;
+      }
+      if (!sid) throw new Error("Could not save the collection session");
+      const rows = penTiers.filter((t) => selectedBoxes.includes(t.id)).map((t) => ({
+        session_id: sid, pen_id: penId, cage_id: t.cage_id, tier_id: t.id, date, session,
         good: counts[t.id]?.good ?? 0, cracked: counts[t.id]?.cracked ?? 0, rejected: counts[t.id]?.rejected ?? 0,
       }));
       await db(supabase.from("egg_collections").upsert(rows, { onConflict: "session_id,tier_id" }));
+      await db(supabase.from("egg_collections").delete().eq("session_id", sid).not("tier_id", "in", `(${selectedBoxes.join(",")})`));
       toast.success(`Saved ${totGood + totCracked} eggs`);
       reset(); refresh();
     } catch (e) { onError(e); } finally { setSaving(false); }
@@ -121,13 +131,13 @@ function EggsPage() {
   const totalBirds = (flocks.data ?? []).reduce((s, f) => s + f.current_count, 0);
 
   if (pens.isLoading) return <Loading rows={5} />;
-  if (!pens.data?.length) return <><PageHeader title="Egg Collection" /><Empty title="Add a pen first">Go to Pens & Cages to set up your farm.</Empty></>;
+  if (!pens.data?.length) return <><PageHeader title="Egg Collection" /><Empty title="Add a pen first">Go to Pens & Sides to set up your farm.</Empty></>;
 
   const crateInfo = toCrates(totGood);
 
   return (
     <>
-      <PageHeader title="Egg Collection" subtitle={editingId ? "Editing an existing entry" : "Record eggs for each cage tier"} />
+      <PageHeader title="Egg Collection" subtitle={editingId ? "Editing an existing entry" : "Choose a side and box for every collection entry"} />
       <Panel className="mb-5">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Field label="Date"><TextInput type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} /></Field>
@@ -149,26 +159,41 @@ function EggsPage() {
         )}
         <div className="mt-4 text-xs text-muted-foreground">Flock: {flock?.name ?? "none assigned"} · {num(penBirds)} live birds</div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {CAGE_LABELS.map((cage) => (
-            <div key={cage} className="space-y-3 rounded-2xl bg-secondary/50 p-3">
-              <div className="font-semibold">Cage {cage}</div>
-              {penTiers.filter((t) => t.cage === cage).map((t) => (
-                <div key={t.id} className="rounded-xl border bg-card p-3">
-                  <div className="mb-2 text-sm font-medium">{t.level}</div>
-                  <Stepper value={counts[t.id]?.good ?? 0} onChange={(v) => set(t.id, "good", v)} quick={[10, 30]} />
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <label className="text-xs text-muted-foreground">Cracked
-                      <NumInput inputMode="numeric" className="mt-1 h-10" value={counts[t.id]?.cracked || ""} onChange={(e) => set(t.id, "cracked", Number(e.target.value) || 0)} />
-                    </label>
-                    <label className="text-xs text-muted-foreground">Rejected
-                      <NumInput inputMode="numeric" className="mt-1 h-10" value={counts[t.id]?.rejected || ""} onChange={(e) => set(t.id, "rejected", Number(e.target.value) || 0)} />
-                    </label>
-                  </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {SIDE_LABELS.map((side) => {
+            const sideBoxes = penTiers.filter((box) => box.cage === side);
+            const selectedOnSide = sideBoxes.filter((box) => selectedBoxes.includes(box.id));
+            const currentChoice = boxChoices[side] ?? "";
+            return (
+              <div key={side} className="space-y-3 rounded-xl bg-secondary/50 p-3">
+                <div className="font-semibold">Side {side}</div>
+                <div className="flex gap-2">
+                  <Select aria-label={`Box on Side ${side}`} value={currentChoice} onChange={(e) => setBoxChoices((prev) => ({ ...prev, [side]: e.target.value }))}>
+                    <option value="">Select box</option>
+                    {sideBoxes.map((box) => <option key={box.id} value={box.id} disabled={selectedBoxes.includes(box.id)}>Box {box.level}</option>)}
+                  </Select>
+                  <Button type="button" variant="outline" onClick={() => {
+                    if (!currentChoice) return;
+                    setSelectedBoxes((prev) => prev.includes(currentChoice) ? prev : [...prev, currentChoice]);
+                    setBoxChoices((prev) => ({ ...prev, [side]: "" }));
+                  }} aria-label={`Add box from Side ${side}`}><Plus className="h-4 w-4" /></Button>
                 </div>
-              ))}
-            </div>
-          ))}
+                {!selectedOnSide.length ? <p className="text-xs text-muted-foreground">No boxes selected</p> : selectedOnSide.map((box) => (
+                  <div key={box.id} className="rounded-lg border bg-card p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="text-sm font-semibold">Box {box.level}</div>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove Side ${side} Box ${box.level}`} onClick={() => setSelectedBoxes((prev) => prev.filter((id) => id !== box.id))}><X className="h-4 w-4" /></Button>
+                    </div>
+                    <Stepper value={counts[box.id]?.good ?? 0} onChange={(v) => set(box.id, "good", v)} quick={[10, 30]} />
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <label className="text-xs text-muted-foreground">Cracked<NumInput inputMode="numeric" className="mt-1 h-10" value={counts[box.id]?.cracked || ""} onChange={(e) => set(box.id, "cracked", Number(e.target.value) || 0)} /></label>
+                      <label className="text-xs text-muted-foreground">Rejected<NumInput inputMode="numeric" className="mt-1 h-10" value={counts[box.id]?.rejected || ""} onChange={(e) => set(box.id, "rejected", Number(e.target.value) || 0)} /></label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

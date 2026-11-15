@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Bird, Egg, HeartPulse, LayoutDashboard, LogOut, Shield, Skull, Warehouse, Wheat } from "lucide-react";
+import { Bird, Egg, HeartPulse, LayoutDashboard, LogOut, Shield, Skull, Warehouse, Wheat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { buildSchedule } from "@/lib/farm";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,6 @@ const NAV = [
   { to: "/health", label: "Health & Vet", short: "Health", icon: HeartPulse, mobile: true },
   { to: "/mortality", label: "Mortality & Culls", short: "Losses", icon: Skull, mobile: false },
   { to: "/pens", label: "Pens & Cages", short: "Pens", icon: Warehouse, mobile: false },
-  { to: "/reports", label: "Reports", short: "Reports", icon: BarChart3, mobile: false },
   { to: "/admin", label: "Admin Dashboard", short: "Admin", icon: Shield, mobile: false, adminOnly: true },
 ] as const;
 
@@ -63,6 +62,7 @@ function Shell() {
   }, [user.id]);
 
   const visibleNav = NAV.filter((n) => !("adminOnly" in n && n.adminOnly) || isAdmin);
+  const desktopNav = NAV.filter((n) => (n.to !== "/admin" || isAdmin) && (n.to !== "/reports" || isAdmin));
 
   async function signOut() {
     await qc.cancelQueries();
@@ -81,7 +81,7 @@ function Shell() {
           <span className="font-display text-xl font-bold">Matsi Farms</span>
         </div>
         <nav className="flex-1 space-y-1 px-3">
-          {visibleNav.map((n) => {
+          {desktopNav.map((n) => {
             const active = path.startsWith(n.to);
             return (
               <Link

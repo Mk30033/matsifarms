@@ -24,9 +24,6 @@ export const Route = createFileRoute("/_authenticated/feed")({
   component: FeedPage,
 });
 
-const TYPES = ["starter", "grower", "layer"] as const;
-type FeedType = (typeof TYPES)[number];
-
 function FeedPage() {
   const stock = useTable("feed_stock");
   const usage = useTable("feed_usage");
@@ -45,11 +42,12 @@ function FeedPage() {
   });
   const threshold = settings.data?.low_feed_threshold_kg ?? 200;
 
-  const [d, setD] = useState({ date_received: todayISO(), feed_type: "layer" as FeedType, bags: "", kg_per_bag: "25", cost_per_bag: "", supplier: "" });
-  const [u, setU] = useState({ date: todayISO(), feed_type: "layer" as FeedType, kg: "", pen_id: "" });
+  const [d, setD] = useState({ date_received: todayISO(), feed_type: "Layer feed", bags: "", kg_per_bag: "25", cost_per_bag: "", supplier: "" });
+  const [u, setU] = useState({ date: todayISO(), feed_type: "Layer feed", bags: "", kg_per_bag: "25", pen_id: "" });
   const [thr, setThr] = useState("");
 
   async function saveDelivery() {
+    if (!d.feed_type.trim()) { toast.error("Enter the feed type"); return; }
     if (Number(d.bags) <= 0) { toast.error("Enter the number of bags"); return; }
     try {
       await db(supabase.from("feed_stock").insert({
@@ -63,13 +61,16 @@ function FeedPage() {
   }
 
   async function saveUsage() {
-    if (Number(u.kg) <= 0) { toast.error("Enter the kg used"); return; }
+    const bags = Number(u.bags);
+    const kgPerBag = Number(u.kg_per_bag) || 25;
+    if (!u.feed_type.trim()) { toast.error("Enter the feed type"); return; }
+    if (bags <= 0) { toast.error("Enter the number of bags used"); return; }
     try {
       await db(supabase.from("feed_usage").insert({
-        date: u.date, feed_type: u.feed_type, kg: Number(u.kg), pen_id: u.pen_id || null,
+        date: u.date, feed_type: u.feed_type.trim(), bags, kg_per_bag: kgPerBag, kg: bags * kgPerBag, pen_id: u.pen_id || null,
       }));
-      toast.success(`Logged ${num(Number(u.kg))} kg used`);
-      setU({ ...u, kg: "" });
+      toast.success(`Logged ${num(bags)} bags of ${u.feed_type.trim()}`);
+      setU({ ...u, bags: "" });
       refresh();
     } catch (e) { onError(e); }
   }
@@ -115,7 +116,7 @@ function FeedPage() {
         <Panel title="Record a delivery">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date received"><TextInput type="date" value={d.date_received} max={todayISO()} onChange={(e) => setD({ ...d, date_received: e.target.value })} /></Field>
-            <Field label="Type"><Select value={d.feed_type} onChange={(e) => setD({ ...d, feed_type: e.target.value as FeedType })}>{TYPES.map((t) => <option key={t} value={t} className="capitalize">{t}</option>)}</Select></Field>
+            <Field label="Feed type"><TextInput value={d.feed_type} onChange={(e) => setD({ ...d, feed_type: e.target.value })} placeholder="e.g. Layer mash" required /></Field>
             <Field label="Bags"><NumInput value={d.bags} onChange={(e) => setD({ ...d, bags: e.target.value })} placeholder="e.g. 50" /></Field>
             <Field label="Kg per bag"><NumInput value={d.kg_per_bag} onChange={(e) => setD({ ...d, kg_per_bag: e.target.value })} /></Field>
             <Field label="Cost per bag (₦)"><NumInput value={d.cost_per_bag} onChange={(e) => setD({ ...d, cost_per_bag: e.target.value })} placeholder="e.g. 27000" /></Field>
@@ -127,8 +128,9 @@ function FeedPage() {
         <Panel title="Record feed used">
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date"><TextInput type="date" value={u.date} max={todayISO()} onChange={(e) => setU({ ...u, date: e.target.value })} /></Field>
-            <Field label="Type"><Select value={u.feed_type} onChange={(e) => setU({ ...u, feed_type: e.target.value as FeedType })}>{TYPES.map((t) => <option key={t} value={t} className="capitalize">{t}</option>)}</Select></Field>
-            <Field label="Kg used"><NumInput value={u.kg} onChange={(e) => setU({ ...u, kg: e.target.value })} placeholder="e.g. 75" /></Field>
+            <Field label="Feed type"><TextInput value={u.feed_type} onChange={(e) => setU({ ...u, feed_type: e.target.value })} placeholder="e.g. Layer mash" required /></Field>
+            <Field label="Bags used"><NumInput value={u.bags} onChange={(e) => setU({ ...u, bags: e.target.value })} placeholder="e.g. 3" /></Field>
+            <Field label="Kg per bag"><NumInput value={u.kg_per_bag} onChange={(e) => setU({ ...u, kg_per_bag: e.target.value })} placeholder="25" /></Field>
             <Field label="Pen (optional)"><Select value={u.pen_id} onChange={(e) => setU({ ...u, pen_id: e.target.value })}><option value="">Whole farm</option>{pens.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
           </div>
           <Button size="lg" className="mt-4 h-12 w-full text-base" onClick={saveUsage}>Log usage</Button>
@@ -161,8 +163,8 @@ function FeedPage() {
             {usage.data.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2 py-2.5">
                 <div>
-                  <div className="font-medium capitalize">{r.date} · {r.feed_type} · {num(r.kg)} kg</div>
-                  <div className="text-xs text-muted-foreground">{pens.data?.find((p) => p.id === r.pen_id)?.name ?? "Whole farm"}</div>
+                  <div className="font-medium">{r.date} · {r.feed_type} · {num(r.bags ?? Number(r.kg) / Number(r.kg_per_bag))} bags used</div>
+                  <div className="text-xs text-muted-foreground">{num(r.kg)} kg · {pens.data?.find((p) => p.id === r.pen_id)?.name ?? "Whole farm"}</div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => delUsage(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
               </li>

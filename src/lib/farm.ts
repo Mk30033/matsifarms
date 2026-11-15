@@ -95,5 +95,5 @@ export function downloadCSV(filename: string, rows: Record<string, unknown>[]) {
   URL.revokeObjectURL(a.href);
 }
 
-export const TIER_LEVELS = ["Top", "Middle", "Bottom"] as const;
-export const CAGE_LABELS = ["A", "B"] as const;
+export const BOX_NUMBERS = Array.from({ length: 25 }, (_, index) => String(index + 1));
+export const SIDE_LABELS = ["1", "2", "3", "4"] as const;

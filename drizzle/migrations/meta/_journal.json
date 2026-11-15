@@ -64,6 +64,13 @@
       "when": 1794735774192,
       "tag": "0008_sides_boxes_custom_feed",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794735880235,
+      "tag": "0009_feed_usage_bag_weight",
+      "breakpoints": true
     }
   ]
 }

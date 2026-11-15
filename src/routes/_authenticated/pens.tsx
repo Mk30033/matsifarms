@@ -6,14 +6,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTable, useRefresh, onError, db } from "@/hooks/use-farm";
 import { Button } from "@/components/ui/button";
 import { Empty, Loading, PageHeader, Panel, TextInput, NumInput } from "@/components/farm-ui";
-import { CAGE_LABELS, TIER_LEVELS, num } from "@/lib/farm";
+import { BOX_NUMBERS, SIDE_LABELS, num } from "@/lib/farm";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/pens")({
-  head: () => ({ meta: [{ title: "Pens & Cages – Matsi Farms" }] }),
+  head: () => ({ meta: [{ title: "Pens & Sides – Matsi Farms" }] }),
   component: PensPage,
 });
 
@@ -43,7 +43,7 @@ function PensPage() {
     try {
       await db(supabase.from("pens").insert({ name, sort_order: (pens.data?.length ?? 0) + 1 }));
       setNewName("");
-      toast.success(`${name} added with Cage A & B`);
+      toast.success(`${name} added with four sides and 25 boxes per side`);
       refresh();
     } catch (e) { onError(e); }
   }
@@ -73,7 +73,7 @@ function PensPage() {
 
   return (
     <>
-      <PageHeader title="Pens & Cages" subtitle="Each pen has Cage A and Cage B, each with Top, Middle and Bottom tiers." />
+      <PageHeader title="Pens & Sides" subtitle="Each pen has four sides, with boxes numbered 1–25 on every side." />
       <Panel className="mb-5">
         <div className="flex gap-2">
           <TextInput placeholder={`Pen ${(pens.data?.length ?? 0) + 1}`} value={newName} onChange={(e) => setNewName(e.target.value)} />
@@ -118,19 +118,19 @@ function PensPage() {
                     </div>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {CAGE_LABELS.map((label) => {
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {SIDE_LABELS.map((label) => {
                     const cage = pc.find((c) => c.label === label);
                     return (
                       <div key={label} className="rounded-xl bg-secondary/60 p-2">
-                        <div className="mb-2 text-center text-sm font-semibold">Cage {label}</div>
-                        <div className="space-y-2">
-                          {TIER_LEVELS.map((lvl) => {
+                        <div className="mb-2 text-center text-sm font-semibold">Side {label}</div>
+                        <div className="grid max-h-96 grid-cols-2 gap-2 overflow-y-auto">
+                          {BOX_NUMBERS.map((lvl) => {
                             const t = (tiers.data ?? []).find((x) => x.cage_id === cage?.id && x.level === lvl);
                             const latest = t ? latestByTier.get(t.id) : undefined;
                             return (
                               <div key={lvl} className="rounded-lg border bg-card p-2">
-                                <div className="text-xs font-medium text-muted-foreground">{lvl}</div>
+                                <div className="text-xs font-medium text-muted-foreground">Box {lvl}</div>
                                 <div className="mt-1 flex items-center gap-1">
                                   <NumInput
                                     key={t?.bird_count}

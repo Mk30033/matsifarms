@@ -17,8 +17,6 @@ export const Route = createFileRoute("/_authenticated/flocks/")({
 
 export function FlockForm({ flock, onDone }: { flock?: Row<"flocks">; onDone: () => void }) {
   const pens = useTable("pens");
-  const tiers = useTable("tiers");
-  const cages = useTable("cages");
   const refresh = useRefresh();
   const [f, setF] = useState({
     name: flock?.name ?? "", breed: flock?.breed ?? "", hatchery: flock?.hatchery ?? "",
@@ -45,7 +43,6 @@ export function FlockForm({ flock, onDone }: { flock?: Row<"flocks">; onDone: ()
     } catch (err) { onError(err); }
   }
 
-  const penTiers = (tiers.data ?? []).filter((t) => t.pen_id === f.pen_id);
   return (
     <form onSubmit={save} className="space-y-3">
       <Field label="Name / batch ID"><TextInput value={f.name} onChange={(e) => up("name", e.target.value)} required /></Field>
@@ -57,24 +54,7 @@ export function FlockForm({ flock, onDone }: { flock?: Row<"flocks">; onDone: ()
         <Field label="Starting count"><NumInput inputMode="numeric" value={f.starting_count || ""} onChange={(e) => up("starting_count", Number(e.target.value))} /></Field>
         <Field label="Current count"><NumInput inputMode="numeric" value={f.current_count || ""} placeholder={String(f.starting_count)} onChange={(e) => up("current_count", Number(e.target.value))} /></Field>
       </div>
-      <Field label="Pen"><Select value={f.pen_id} onChange={(e) => { up("pen_id", e.target.value); up("tier_ids", []); }}><option value="">— none —</option>{pens.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
-      {penTiers.length > 0 && (
-        <div>
-          <span className="text-sm font-medium">Cage tiers (optional)</span>
-          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-            {penTiers.map((t) => {
-              const on = f.tier_ids.includes(t.id);
-              const label = cages.data?.find((c) => c.id === t.cage_id)?.label;
-              return (
-                <button type="button" key={t.id} onClick={() => up("tier_ids", on ? f.tier_ids.filter((x) => x !== t.id) : [...f.tier_ids, t.id])}
-                  className={`h-10 rounded-lg border text-xs font-medium ${on ? "border-primary bg-primary text-primary-foreground" : ""}`}>
-                  {label} · {t.level}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <Field label="Pen"><Select value={f.pen_id} onChange={(e) => up("pen_id", e.target.value)}><option value="">— none —</option>{pens.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
       <Button type="submit" className="h-12 w-full">{flock ? "Save changes" : "Create flock"}</Button>
     </form>
   );

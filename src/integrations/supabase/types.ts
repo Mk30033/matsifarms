@@ -255,6 +255,7 @@ export type Database = {
           flock_id: string | null
           id: string
           kg: number
+          kg_per_bag: number
           pen_id: string | null
           user_id: string
         }
@@ -266,6 +267,7 @@ export type Database = {
           flock_id?: string | null
           id?: string
           kg: number
+          kg_per_bag?: number
           pen_id?: string | null
           user_id?: string
         }
@@ -277,6 +279,7 @@ export type Database = {
           flock_id?: string | null
           id?: string
           kg?: number
+          kg_per_bag?: number
           pen_id?: string | null
           user_id?: string
         }

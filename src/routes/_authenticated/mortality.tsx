@@ -16,7 +16,6 @@ export const Route = createFileRoute("/_authenticated/mortality")({
 function MortPage() {
   const flocks = useTable("flocks");
   const pens = useTable("pens");
-  const cages = useTable("cages");
   const tiers = useTable("tiers");
   const logs = useTable("mortality_logs");
   const refresh = useRefresh();
@@ -47,7 +46,7 @@ function MortPage() {
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date"><TextInput type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
             <Field label="Flock"><Select value={f.flock_id} onChange={(e) => setF({ ...f, flock_id: e.target.value, tier_id: "" })}>{flocks.data?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
-            <Field label="Cage / tier"><Select value={f.tier_id} onChange={(e) => setF({ ...f, tier_id: e.target.value })}><option value="">Whole pen</option>{penTiers.map((t) => <option key={t.id} value={t.id}>Cage {cages.data?.find((c) => c.id === t.cage_id)?.label} · {t.level}</option>)}</Select></Field>
+            <Field label="Side / box"><Select value={f.tier_id} onChange={(e) => setF({ ...f, tier_id: e.target.value })}><option value="">Whole pen</option>{penTiers.map((t) => <option key={t.id} value={t.id}>Side {t.cage_id} · Box {t.level}</option>)}</Select></Field>
             <Field label="Type"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="death">Death</option><option value="cull">Cull</option></Select></Field>
           </div>
           <div className="mt-3"><span className="text-sm font-medium">Count</span><div className="mt-1.5"><Stepper value={f.count} onChange={(v) => setF({ ...f, count: v })} quick={[5, 10]} /></div></div>
