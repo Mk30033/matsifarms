@@ -57,6 +57,13 @@
       "when": 1793819120227,
       "tag": "0007_sides_boxes_layout",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794735774192,
+      "tag": "0008_sides_boxes_custom_feed",
+      "breakpoints": true
     }
   ]
 }
