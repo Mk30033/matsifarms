@@ -22,6 +22,7 @@ export type Database = {
           summary: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entity: string
@@ -45,6 +46,7 @@ export type Database = {
           pen_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           label: string
@@ -81,6 +83,7 @@ export type Database = {
           tier_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cage_id: string
           cracked?: number
@@ -150,6 +153,7 @@ export type Database = {
           session: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           crates?: number | null
           created_at?: string
@@ -196,6 +200,7 @@ export type Database = {
           seeded: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           low_feed_threshold_kg?: number
@@ -222,6 +227,7 @@ export type Database = {
           supplier: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bags?: number
           cost_per_bag?: number
@@ -259,6 +265,7 @@ export type Database = {
           pen_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bags?: number | null
           created_at?: string
@@ -316,6 +323,7 @@ export type Database = {
           tier_ids: string[]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           age_at_placement_days?: number
           breed?: string | null
@@ -369,6 +377,7 @@ export type Database = {
           tier_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cause?: string | null
           count: number
@@ -426,6 +435,7 @@ export type Database = {
           sort_order: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -451,6 +461,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -474,6 +485,7 @@ export type Database = {
           pen_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bird_count?: number
           cage_id: string
@@ -521,6 +533,7 @@ export type Database = {
           user_id: string
           withdrawal_days: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dosage?: string | null
@@ -570,6 +583,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -596,6 +610,7 @@ export type Database = {
           user_id: string
           vaccine_name: string
         }
+        ComputedFields: never
         Insert: {
           administered_by?: string | null
           batch_number?: string | null
@@ -651,6 +666,7 @@ export type Database = {
           user_id: string
           vaccine_name: string
         }
+        ComputedFields: never
         Insert: {
           age_days?: number | null
           dosage?: string | null
@@ -695,6 +711,7 @@ export type Database = {
           user_id: string
           vet_name: string | null
         }
+        ComputedFields: never
         Insert: {
           cost?: number | null
           created_at?: string
@@ -737,6 +754,7 @@ export type Database = {
           sample_size: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avg_weight_g: number
           created_at?: string
@@ -777,7 +795,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      seed_sample_data: { Args: never; Returns: undefined }
+      seed_sample_data: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"
