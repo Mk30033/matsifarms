@@ -88,6 +88,7 @@ function EggsPage() {
       if (sid) await db(supabase.from("egg_sessions").update(payload).eq("id", sid));
       else {
         const created = await db(supabase.from("egg_sessions").insert(payload).select("id").single());
+        if (!created) throw new Error("Could not save the collection session");
         sid = created.id;
       }
       if (!sid) throw new Error("Could not save the collection session");

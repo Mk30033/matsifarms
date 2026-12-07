@@ -62,7 +62,7 @@ function Shell() {
   }, [user.id]);
 
   const visibleNav = NAV.filter((n) => !("adminOnly" in n && n.adminOnly) || isAdmin);
-  const desktopNav = NAV.filter((n) => (n.to !== "/admin" || isAdmin) && (n.to !== "/reports" || isAdmin));
+  const desktopNav = NAV.filter((n) => n.to !== "/admin" || isAdmin);
 
   async function signOut() {
     await qc.cancelQueries();
